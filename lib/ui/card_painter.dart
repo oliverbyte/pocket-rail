@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../platform/host_window.dart';
 import '../sim/game.dart';
 import '../sim/track.dart';
 import '../sim/world.dart';
@@ -369,7 +370,15 @@ class CardPainter extends CustomPainter {
 
     // DIP switch housing.
     _text(c, 'TURNOUTS', const Offset(594, 156), size: 6.5, bold: true, spacing: 1.5);
-    _text(c, 'ON ▲', const Offset(658, 156), size: 6, alpha: 0.8);
+    _text(c, 'ON', const Offset(653, 156), size: 6, alpha: 0.8);
+    c.drawPath(
+      Path()
+        ..moveTo(662, 158.5)
+        ..lineTo(668, 158.5)
+        ..lineTo(665, 153.5)
+        ..close(),
+      Paint()..color = _silk.withValues(alpha: 0.8),
+    );
     c.drawRRect(
       RRect.fromRectAndRadius(CardLayout.dipBody, const Radius.circular(3)),
       Paint()..color = const Color(0xFFC62E2E),
@@ -467,7 +476,7 @@ class CardPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: 'Menlo',
+          fontFamily: 'PlexMono',
           fontSize: size,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
           letterSpacing: spacing,
@@ -721,7 +730,7 @@ class CardPainter extends CustomPainter {
     _text(c, 'POCKET RAIL · HOW TO PLAY', const Offset(350, 40), size: 15, bold: true, spacing: 2.5);
     const lines = [
       ('CONTROLS', ''),
-      ('DIAL', 'Speed + direction (drag, scroll, ←/→, space = stop)'),
+      ('DIAL', 'Speed + direction (drag, scroll, arrow keys, space = stop)'),
       ('DIP 1–4', 'Turnouts T1–T4 (keys 1–4) · green = straight, amber = diverging'),
       ('DIP C', 'Auto-coupler on/off (key C) · off = cars are only pushed'),
       ('UNCPL', 'Uncouple over a gold magnet pad (key U)'),
@@ -749,7 +758,7 @@ class CardPainter extends CustomPainter {
       }
       y += 19;
     }
-    _text(c, 'Drag = move window · click = flip back', const Offset(350, 372), size: 8, alpha: 0.6, spacing: 1);
+    _text(c, isDesktopWindow ? 'Drag = move window · click = flip back' : 'Click = flip back', const Offset(350, 372), size: 8, alpha: 0.6, spacing: 1);
     // Barcode-ish decoration.
     final r = math.Random(7);
     var x = 600.0;

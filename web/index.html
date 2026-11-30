@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Replaced by the value of `flutter build web --base-href`. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Pocket Rail – a business-card-sized LED model railway. Drive, shunt and play little games.">
+  <meta name="theme-color" content="#0E4D36">
+
+  <!-- iOS / iPadOS home screen app -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pocket Rail">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="manifest" href="manifest.json">
+  <title>Pocket Rail</title>
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #16191D; overflow: hidden; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #8A929C; letter-spacing: 2px;
+    }
+    #splash img { width: 120px; height: 120px; }
+    #splash .leds { display: flex; gap: 8px; }
+    #splash .leds span {
+      width: 10px; height: 6px; border-radius: 1px; background: #3a3f46;
+      animation: run 1.2s infinite;
+    }
+    #splash .leds span:nth-child(2) { animation-delay: .15s; }
+    #splash .leds span:nth-child(3) { animation-delay: .3s; }
+    #splash .leds span:nth-child(4) { animation-delay: .45s; }
+    #splash .leds span:nth-child(5) { animation-delay: .6s; }
+    @keyframes run {
+      0%, 60%, 100% { background: #3a3f46; box-shadow: none; }
+      20% { background: #FFF1CF; box-shadow: 0 0 10px #FFE9A8; }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt="">
+    <div>POCKET RAIL</div>
+    <div class="leds"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    // Remove the HTML splash as soon as Flutter renders its first frame.
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) s.remove();
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('pwa_sw.js');
+      });
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

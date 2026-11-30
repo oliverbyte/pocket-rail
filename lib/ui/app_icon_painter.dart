@@ -11,8 +11,14 @@ import '../sim/game.dart';
 /// Motif: a green circuit board with an oval LED track, a glowing train
 /// (warm-white engine with headlight, colourful cars and a fading light
 /// trail) and the speed dial in the middle.
+///
+/// With [fullBleed] the board fills the whole square without shadow or
+/// transparent mounting holes (for maskable PWA icons and apple-touch-icon,
+/// which the platform crops itself).
 class AppIconPainter extends CustomPainter {
-  const AppIconPainter();
+  const AppIconPainter({this.fullBleed = false});
+
+  final bool fullBleed;
 
   static const _maskTop = Color(0xFF13734D);
   static const _maskBottom = Color(0xFF07301F);
@@ -22,23 +28,27 @@ class AppIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 1024);
-    const body = RRect.fromLTRBXY(100, 100, 924, 924, 185, 185);
+    final body = fullBleed
+        ? RRect.fromLTRBXY(0, 0, 1024, 1024, 0, 0)
+        : const RRect.fromLTRBXY(100, 100, 924, 924, 185, 185);
 
     // Soft drop shadow.
-    canvas.drawRRect(
-      body.shift(const Offset(0, 12)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.45)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
-    );
+    if (!fullBleed) {
+      canvas.drawRRect(
+        body.shift(const Offset(0, 12)),
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.45)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+      );
+    }
 
     canvas.saveLayer(const Rect.fromLTWH(0, 0, 1024, 1024), Paint());
     canvas.drawRRect(
       body,
       Paint()
         ..shader = ui.Gradient.linear(
-          const Offset(100, 100),
-          const Offset(924, 924),
+          body.outerRect.topLeft,
+          body.outerRect.bottomRight,
           [_maskTop, _maskBottom],
         ),
     );
@@ -52,24 +62,28 @@ class AppIconPainter extends CustomPainter {
           [Colors.white.withValues(alpha: 0.12), Colors.transparent],
         ),
     );
-    canvas.drawRRect(
-      body.deflate(5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = const Color(0xFF4FB386).withValues(alpha: 0.55),
-    );
+    if (!fullBleed) {
+      canvas.drawRRect(
+        body.deflate(5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..color = const Color(0xFF4FB386).withValues(alpha: 0.55),
+      );
+    }
 
     final leds = _paintTrack(canvas);
     _paintDial(canvas);
 
     // Mounting holes punched through the board.
-    for (final p in const [
-      Offset(178, 178),
-      Offset(846, 178),
-      Offset(178, 846),
-      Offset(846, 846),
-    ]) {
+    for (final p in fullBleed
+        ? const <Offset>[]
+        : const [
+            Offset(178, 178),
+            Offset(846, 178),
+            Offset(178, 846),
+            Offset(846, 846),
+          ]) {
       canvas.drawCircle(p, 26, Paint()..color = _gold);
       canvas.drawCircle(p, 14, Paint()..blendMode = BlendMode.clear);
     }
@@ -97,7 +111,8 @@ class AppIconPainter extends CustomPainter {
       ..strokeWidth = 4.5
       ..style = PaintingStyle.stroke;
     for (final s in [-20.0, 20.0]) {
-      c.drawRRect(RRect.fromLTRBXY(232, 232, 792, 792, 170, 170).inflate(s), rail);
+      c.drawRRect(
+          RRect.fromLTRBXY(232, 232, 792, 792, 170, 170).inflate(s), rail);
     }
     final sleeper = Paint()
       ..color = _silk.withValues(alpha: 0.25)
@@ -119,7 +134,8 @@ class AppIconPainter extends CustomPainter {
       );
       c.drawRect(const Rect.fromLTWH(-20, -11, 8, 22), Paint()..color = _gold);
       c.drawRect(const Rect.fromLTWH(12, -11, 8, 22), Paint()..color = _gold);
-      c.drawRect(const Rect.fromLTWH(-12, -11, 24, 22), Paint()..color = const Color(0xFFE9E3CF));
+      c.drawRect(const Rect.fromLTWH(-12, -11, 24, 22),
+          Paint()..color = const Color(0xFFE9E3CF));
       c.restore();
     }
     return leds;
@@ -167,7 +183,9 @@ class AppIconPainter extends CustomPainter {
       );
       c.drawRect(
         const Rect.fromLTWH(-7, -6, 14, 12),
-        Paint()..color = Color.lerp(color, Colors.white, 0.7)!.withValues(alpha: 0.9 * k),
+        Paint()
+          ..color =
+              Color.lerp(color, Colors.white, 0.7)!.withValues(alpha: 0.9 * k),
       );
       c.restore();
     }

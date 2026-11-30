@@ -14,10 +14,11 @@ void main() {
   final dir = Platform.environment['PREVIEW_DIR'];
 
   Future<void> loadFont() async {
-    final f = File('/System/Library/Fonts/Supplemental/Courier New Bold.ttf');
-    if (!f.existsSync()) return;
-    final loader = FontLoader('Menlo')
-      ..addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    final loader = FontLoader('PlexMono');
+    for (final f in ['Medium', 'Bold']) {
+      final bytes = File('assets/fonts/IBMPlexMono-$f.ttf').readAsBytesSync();
+      loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
     await loader.load();
   }
 

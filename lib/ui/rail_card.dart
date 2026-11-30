@@ -5,16 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
 
+import '../platform/host_window.dart';
 import '../sim/game.dart';
 import '../sim/track.dart';
 import 'card_painter.dart';
 
-/// Margins around the card inside the window. The top margin leaves room for
-/// the (transparent) title bar with the traffic-light buttons.
+/// Background colour around the card ("the desk").
+const Color kDeskColor = Color(0xFF16191D);
+
+/// Margins around the card inside the window. On the desktop the top margin
+/// leaves room for the (transparent) title bar with the traffic lights.
 const double kPadSide = 22;
-const double kPadTop = 34;
+const double kPadTop = isDesktopWindow ? 34 : 22;
 const double kPadBottom = 22;
 
 Size windowSizeFor(double scale) => Size(
@@ -43,7 +46,8 @@ Size windowSizeFor(double scale) => Size(
 const _channel = MethodChannel('pocket_rail/control');
 
 class RailCardApp extends StatelessWidget {
-  const RailCardApp({super.key, required this.initialScale, required this.initialMode});
+  const RailCardApp(
+      {super.key, required this.initialScale, required this.initialMode});
 
   final double initialScale;
   final GameMode initialMode;
@@ -52,14 +56,16 @@ class RailCardApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(scaffoldBackgroundColor: const Color(0xFF16191D)),
+      title: 'Pocket Rail',
+      theme: ThemeData(scaffoldBackgroundColor: kDeskColor),
       home: RailCard(initialScale: initialScale, initialMode: initialMode),
     );
   }
 }
 
 class RailCard extends StatefulWidget {
-  const RailCard({super.key, required this.initialScale, required this.initialMode});
+  const RailCard(
+      {super.key, required this.initialScale, required this.initialMode});
 
   final double initialScale;
   final GameMode initialMode;
@@ -68,8 +74,7 @@ class RailCard extends StatefulWidget {
   State<RailCard> createState() => _RailCardState();
 }
 
-class _RailCardState extends State<RailCard>
-    with TickerProviderStateMixin, WindowListener {
+class _RailCardState extends State<RailCard> with TickerProviderStateMixin {
   final Track _track = Track.standard();
   late final Game _game = Game(_track)..setMode(widget.initialMode);
   late final CardScene _scene = CardScene(_game);
@@ -94,10 +99,11 @@ class _RailCardState extends State<RailCard>
   @override
   void initState() {
     super.initState();
-    _flip = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+    _flip = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 520));
     _ticker = createTicker(_onTick)..start();
     _channel.setMethodCallHandler(_onNativeCall);
-    windowManager.addListener(this);
+    addWindowResizeListener(_onWindowResized);
     // The native side may attach its channel slightly after we start.
     Future.delayed(const Duration(milliseconds: 600), _publishState);
     WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
@@ -105,7 +111,7 @@ class _RailCardState extends State<RailCard>
 
   @override
   void dispose() {
-    windowManager.removeListener(this);
+    removeWindowResizeListener(_onWindowResized);
     _ticker.dispose();
     _flip.dispose();
     _focus.dispose();
@@ -113,7 +119,8 @@ class _RailCardState extends State<RailCard>
   }
 
   void _onTick(Duration elapsed) {
-    final dt = _last == Duration.zero ? 0.0 : (elapsed - _last).inMicroseconds / 1e6;
+    final dt =
+        _last == Duration.zero ? 0.0 : (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
     _game.update(dt);
     _scene.time += dt;
@@ -142,9 +149,10 @@ class _RailCardState extends State<RailCard>
 
   Future<void> _publishState() async {
     try {
-      await _channel.invokeMethod('state', {'mode': _game.mode.name, 'scale': _scale});
+      await _channel
+          .invokeMethod('state', {'mode': _game.mode.name, 'scale': _scale});
     } on MissingPluginException {
-      // Running without the native menu (e.g. tests) – ignore.
+      // No native menu (web, tests) – ignore.
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('mode', _game.mode.name);
@@ -152,10 +160,9 @@ class _RailCardState extends State<RailCard>
   }
 
   /// The user resized the window: remember the resulting card scale.
-  @override
-  void onWindowResized() async {
-    final size = await windowManager.getSize();
-    _scale = cardGeometry(size).scale;
+  Future<void> _onWindowResized() async {
+    final bounds = await getWindowBounds();
+    _scale = cardGeometry(bounds.size).scale;
     _publishState();
   }
 
@@ -165,11 +172,12 @@ class _RailCardState extends State<RailCard>
   }
 
   Future<void> _setScale(double scale) async {
-    final old = await windowManager.getBounds();
+    if (!isDesktopWindow) return;
+    final old = await getWindowBounds();
     final newSize = windowSizeFor(scale);
     _scale = scale;
     // Keep the window's center where it was.
-    await windowManager.setBounds(Rect.fromCenter(
+    await setWindowBounds(Rect.fromCenter(
       center: old.center,
       width: newSize.width,
       height: newSize.height,
@@ -238,7 +246,7 @@ class _RailCardState extends State<RailCard>
       if (CardLayout.card.contains(p)) {
         _toggleFlip();
       } else {
-        windowManager.startDragging();
+        startWindowDrag();
       }
       return;
     }
@@ -276,7 +284,7 @@ class _RailCardState extends State<RailCard>
       return;
     }
     // Anywhere else: move the window (like dragging the title bar).
-    windowManager.startDragging();
+    startWindowDrag();
   }
 
   void _onPointerMove(PointerMoveEvent e) {
@@ -302,9 +310,11 @@ class _RailCardState extends State<RailCard>
     if (HardwareKeyboard.instance.isMetaPressed) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final repeat = event is KeyRepeatEvent;
-    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.arrowUp) {
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowUp) {
       _nudgeDial(0.08);
-    } else if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowDown) {
+    } else if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowDown) {
       _nudgeDial(-0.08);
     } else if (repeat) {
       return KeyEventResult.ignored;
@@ -367,26 +377,28 @@ class _RailCardState extends State<RailCard>
                 ),
                 child: Stack(
                   children: [
-                    const Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: 28,
-                      child: Center(
-                        child: Text(
-                          'Pocket Rail',
-                          style: TextStyle(
-                            color: Color(0xFF8A929C),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                    if (isDesktopWindow)
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 28,
+                        child: Center(
+                          child: Text(
+                            'Pocket Rail',
+                            style: TextStyle(
+                              color: Color(0xFF8A929C),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     AnimatedBuilder(
                       animation: _flip,
                       builder: (context, _) {
-                        final angle = Curves.easeInOut.transform(_flip.value) * math.pi;
+                        final angle =
+                            Curves.easeInOut.transform(_flip.value) * math.pi;
                         return Transform(
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
