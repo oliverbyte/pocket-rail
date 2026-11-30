@@ -2,9 +2,32 @@
 
 A business-card-sized LED model railway on a circuit board, built with
 Flutter. It runs as a **macOS app** and as an installable **web app (PWA)**.
-The idea comes from the Kickstarter project "Light Rail – a business card
-sized model train layout". The track layout, board design and games here are
-original.
+
+> ## 🚂 All credit goes to Light Rail by Fun Name Products
+>
+> The idea and concept behind this app belong to **Fun Name Products** and
+> their Kickstarter project
+> **[Light Rail: a business card sized model train layout](https://www.kickstarter.com/projects/funnameproducts/light-rail-a-business-card-sized-model-train-layout/)**.
+> All rights to the idea are theirs. That covers the business-card-sized LED
+> railway on a circuit board, the speed dial and DIP-switch controls, and the
+> built-in games (parking, sorting cars to copy a ghost train, dodging a bomb
+> and the trolley problem).
+>
+> Light Rail is a real piece of hardware: a pocket-sized fidget toy with
+> dozens of LEDs, real switches and a real dial, and no screen, app or
+> internet connection. It feels better in your hand than any app can.
+> **If you enjoy Pocket Rail, please go and look at the original and back or
+> buy the hardware version:**
+>
+> 👉 https://www.kickstarter.com/projects/funnameproducts/light-rail-a-business-card-sized-model-train-layout/
+>
+> **Thank you, Fun Name Products,** for this charming idea and for making
+> something that gets people off their screens. This app is only a small
+> tribute to your work.
+
+Pocket Rail is an unofficial, non-commercial fan tribute. It is not affiliated
+with, endorsed by or connected to Fun Name Products. The track layout, graphics
+and code were made independently for this app.
 
 ![Pocket Rail](docs/screenshot.png)
 
@@ -90,5 +113,9 @@ Regenerate the app icon: `tool/make_icon.sh`
 
 ## License
 
-[AGPL-3.0](LICENSE). The bundled font IBM Plex Mono is licensed under the
+The source code of this app is licensed under [AGPL-3.0](LICENSE). That
+license covers this code only. The idea and concept of Light Rail and its
+name belong to
+[Fun Name Products](https://www.kickstarter.com/projects/funnameproducts/light-rail-a-business-card-sized-model-train-layout/).
+The bundled font IBM Plex Mono is licensed under the
 [SIL Open Font License](assets/fonts/OFL.txt).

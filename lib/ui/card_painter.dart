@@ -758,15 +758,13 @@ class CardPainter extends CustomPainter {
       }
       y += 19;
     }
-    _text(c, isDesktopWindow ? 'Drag = move window · click = flip back' : 'Click = flip back', const Offset(350, 372), size: 8, alpha: 0.6, spacing: 1);
-    // Barcode-ish decoration.
-    final r = math.Random(7);
-    var x = 600.0;
-    while (x < 670) {
-      final w = 1.0 + r.nextInt(3);
-      c.drawRect(Rect.fromLTWH(x, 330, w, 26), Paint()..color = _silk.withValues(alpha: 0.7));
-      x += w + 1 + r.nextInt(3);
-    }
+    // Credit to the original hardware this app pays tribute to.
+    _text(c, 'IDEA & ORIGINAL HARDWARE: LIGHT RAIL BY FUN NAME PRODUCTS', const Offset(350, 346),
+        size: 8.5, bold: true, spacing: 1, color: _gold);
+    _text(c, 'Thank you! Get the real one: kickstarter.com/projects/funnameproducts', const Offset(350, 362),
+        size: 8, spacing: 0.5, alpha: 0.85);
+    _text(c, isDesktopWindow ? 'Drag = move window · click = flip back' : 'Click = flip back', const Offset(350, 382),
+        size: 7.5, alpha: 0.55, spacing: 1);
     return rec.endRecording();
   }
 
